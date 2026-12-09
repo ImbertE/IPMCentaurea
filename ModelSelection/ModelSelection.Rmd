@@ -22,7 +22,7 @@ Flowering probability
 Growth => Only one model
 Fecundity (number of capitula) => Only one model
 Seedling size distribution
-Establishment rate => Only one model
+Establishment rate => see Establishment.Rmd
 
 For each vital rate, details on selected models can be found in dedicated scripts.
 e.g. FloweringModelFitted.Rmd...
@@ -809,7 +809,7 @@ On enregistre les modeles retenus
 save(Seedling_survAIC,Seedling_survBIC,Seedling_survmodAIC,Seedling_survmodBIC,
   Plant_survAIC,Plant_survBIC,Plant_survmodAIC,Plant_survmodBIC,
   flowAIC,flowBIC,flowmodAIC,flowmodBIC,
-  Growthglm1,Cptlglm1,pltAIC,pltmodAIC,Estbglm,
+  Growthglm1,Cptlglm1,pltAIC,pltmodAIC,
   file="SelectedModels.RData"
 )
 ```

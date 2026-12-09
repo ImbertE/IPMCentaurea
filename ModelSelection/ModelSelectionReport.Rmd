@@ -437,6 +437,10 @@ upper <- c(200,200)
 (Clapefit <- Clapefn(optr$solution, data=donnees, 
          formula=Seedling ~ offset(logfixef) + 0 + (1|Pop:year),
          rand.family=Gamma(log), return.fit=TRUE) )
+
+Estb <- data.frame(mu=optr$solution[1], ratio = optr$solution[2], Pop_Year=Clapefit$lambda[1])
+
+
 ```
 
 Final name of each model and save to a final object to be imported in the IPM script
@@ -449,9 +453,8 @@ Growth <- Growthglm1
 Flowering <- Flowglm
 Fecundity <- Cptlglm1
 Seedling_size <- Pltglm
-Estbrate <- Clapefit
 
-save(Seedling_surv,Plant_surv,Growth,Flowering,Fecundity,Seedling_size,Estbrate,
+save(Seedling_surv,Plant_surv,Growth,Flowering,Fecundity,Seedling_size,Estb,
      file="../IPM/VitalRates.RData")
 ```
 
