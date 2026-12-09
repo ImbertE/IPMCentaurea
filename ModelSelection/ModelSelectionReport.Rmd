@@ -355,54 +355,90 @@ Pred. : predicted value") +
 
 
 
-Establishement rate
 
+See establishement.Rmd for details
 
 ```{r, echo=FALSE}
-#First replace NA values for number of capitula using predicted values from selected model
 cptldata_predi <- IPM_data[IPM_data$Flowering==1,] %>%
   mutate(Capitule = ifelse(is.na(Capitule),exp(predict(Cptlglm1)),Capitule))
 
 #Number of seedlings
-plt <- IPM_data %>% 
-  filter(Age==1) %>% 
-  group_by(Quadrat,year,Pop) %>% 
-  summarize(NombrePlantules = sum(Age))
+plt <- IPM_data %>%
+filter(Age ==1) %>% 
+  summarise(Plantules = n(), .by= c(Quadrat,year))
 
+#Number of capitula with a one-year delay
 cptl <- cptldata_predi %>% 
   group_by(Quadrat,year,Pop) %>% 
-  summarize(Capitule = sum(Capitule))
+  summarize(Capitule = sum(Capitule),.groups="drop")
 cptl$year <- cptl$year+1
 
-Estb <- inner_join(plt,cptl, by=join_by(Quadrat,year,Pop))
-Estb$ratio <- Estb$NombrePlantules/Estb$Capitule
+
+#Make the dataset Number of seedlings and capitulas per quadrat for each year
+qq <- unique(IPM_data$Quadrat)
+Pop <- NULL
+for (i in 1:length(qq)) {
+  Pop[i] <- unique(IPM_data$Pop[IPM_data$Quadrat==qq[i]])}
+rer <- cbind(qq,Pop)
+annee <- unique(IPM_data$year)
+rer2 <- do.call(rbind, replicate(length(annee), rer, simplify = FALSE))
+annee <- rep(annee,length(qq))
+annee <- sort(annee)
+
+donnees <- data.frame(rer2,annee)
+names(donnees) <- c("Quadrat", "Pop","year")
+class(donnees$Quadrat) <- "numeric"
+class(donnees$Pop) <- "string"
+donnees$Seedling <- 0
+donnees$Capitula <- 0
+
+#add the number of seedlings
+donnees <- donnees %>%
+  left_join(
+    plt %>% select(Quadrat, year,Plantules),
+    by = c("Quadrat", "year")
+  ) %>%
+  mutate(Seedling = ifelse(is.na(Plantules), Seedling, Plantules)) %>%
+  select(-Plantules)
+
+#Add the number of seed heads 
+donnees <- donnees %>%
+  left_join(
+    cptl %>% select(Quadrat, year, Capitule),
+    by = c("Quadrat", "year")
+  ) %>%
+  mutate(Capitula = ifelse(is.na(Capitule), Capitula, Capitule)) %>%
+  select(-Capitule)
+
+
+#remove the first year (no data)
+donnees <- subset(donnees, donnees$year>1994)
+
+Clapefn <- function(v, data, 
+                    formula, # the formula will contain offset(logfixef)
+                    rand.family, 
+                    return.fit=FALSE) {
+  fixef <- v[1] + v[2] * data$Capitula
+  data$logfixef <- log(fixef)
+  fit <- fitme(formula=formula, data=data,
+              rand.family=rand.family, family=poisson(log) )
+  if (return.fit) {fit} else {-logLik(fit)}
+}
+lower <- c(1e-6,1e-6)
+upper <- c(200,200)
+(optr <- (spaMM::.safe_opt(
+  init=c(1,0.1),objfn = Clapefn,
+  data=donnees, lower = lower, upper=upper,
+  verbose = FALSE,LowUp = list(lower=lower, upper=upper),
+  formula=Seedling ~ offset(logfixef) + 0 + (1|Pop:year), # Note the +0+ ...
+  rand.family=Gamma(log),
+  return.fit=FALSE
+)))
+(Clapefit <- Clapefn(optr$solution, data=donnees, 
+         formula=Seedling ~ offset(logfixef) + 0 + (1|Pop:year),
+         rand.family=Gamma(log), return.fit=TRUE) )
 ```
 
-Number of seedlings observed is dependent on the number of seed heads :
-```{r}
-Estbglm <- fitme(NombrePlantules ~ 1 + offset(log(Capitule)) + (1|Pop:year),data = Estb,
-                  family = Poisson(log))
-
-Estb$pred <- predict(Estbglm, Estb)[,1]
-Estb$predratio <- Estb$pred/Estb$Capitule
-```
-
-
-Observed and predicted Values per year
-```{r}
-Estb %>%
-  group_by(year) %>%
-  summarise(meanratio = mean(ratio), meanpredratio = mean(predratio)) %>%
-  ggplot(aes(x = year, y = meanratio)) +
-  geom_line(col="red") +
-  geom_line(aes(y=meanpredratio), col="green") +
-  labs(y="Establishment rate",
-       x="Year",
-       subtitle = "Red line : mean of observed values
-       Green line : predicted value") +
-    theme_minimal()
-
-```
 Final name of each model and save to a final object to be imported in the IPM script
 
 ```{r}
@@ -413,7 +449,7 @@ Growth <- Growthglm1
 Flowering <- Flowglm
 Fecundity <- Cptlglm1
 Seedling_size <- Pltglm
-Estbrate <- Estbglm
+Estbrate <- Clapefit
 
 save(Seedling_surv,Plant_surv,Growth,Flowering,Fecundity,Seedling_size,Estbrate,
      file="../IPM/VitalRates.RData")
@@ -618,7 +654,15 @@ Figure1f <- Figure1f +
 
 
 
-Figure1g <- Estb %>%
+donnees$pred_seedling <- predict(Clapefit)[,1]
+bilan <- donnees %>% 
+    group_by(year) %>%
+    summarize(Seedling=sum(Seedling), pred_seedling=sum(pred_seedling), Capitula=sum(Capitula))
+
+bilan$ratio <- bilan$Seedling/bilan$Capitula
+bilan$predratio <- bilan$pred_seedling/bilan$Capitula
+
+Figure1g <- bilan %>%
   group_by(year) %>%
   summarise(obsmean = mean(ratio), predmean = mean(predratio), obssd=sd(ratio),predsd=sd(predratio),
     n=n(),

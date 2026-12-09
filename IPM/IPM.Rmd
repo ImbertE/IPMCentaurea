@@ -151,6 +151,9 @@ Estbli <- function(Pop=populations, year=annees){
   year = year,
   Pop = Pop,
   Capitule = 1:200)
+  Mu <- 0.6865184
+  Estbl <- 0.1959921
+  nbofseedling <- (Mu + fake_data$Capitule * Estbl)*rgamma(1,shape=1/1.307, scale=1.307)
   plt <- predict(Estbrate, newdata = fake_data)[,1]
   mu <- mean(plt/fake_data$Capitule)
   return(mu)
@@ -158,11 +161,11 @@ Estbli <- function(Pop=populations, year=annees){
 
 #Combine fecundity and flowering probability 
 fyx0 <- function(x , a, Estbl, Beta = 0) {
+ 
   p.flow <- flr1(x, a, Beta) #flowering probability
   n.captl <- numbofcap(x, a) #number of capitula per flowering plant
   Estbl <- Estbli(populations,annees)
-  
-  feco <- p.flow * n.captl * Estbl
+  feco <- p.flow * Estbl * n.captl
   return(feco)
 }
 ```
