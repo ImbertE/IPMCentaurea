@@ -663,11 +663,12 @@ Figure1f <- Figure1f +
 
 donnees$pred_seedling <- predict(Clapefit)[,1]
 bilan <- donnees %>% 
-    group_by(year) %>%
+    group_by(Pop, year) %>%
     summarize(Seedling=sum(Seedling), pred_seedling=sum(pred_seedling), Capitula=sum(Capitula))
-
 bilan$ratio <- bilan$Seedling/bilan$Capitula
 bilan$predratio <- bilan$pred_seedling/bilan$Capitula
+
+bilan <- bilan[bilan$Capitula>0,]
 
 Figure1g <- bilan %>%
   group_by(year) %>%

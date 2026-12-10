@@ -108,7 +108,7 @@ flr1 <- function(x, a, Beta) {
 # Growth function (using cumulative distribution function)
 #Transformed Gaussian
 Gyx <- function(ysup,yinf,x,a){  
-  sizepow <- 0.4343354
+  sizepow <- 0.4316387
   yinfpow <- yinf**sizepow
   ysuppow <- ysup**sizepow
   yinfpow[1] <- -Inf
@@ -146,7 +146,7 @@ densSeedl <- function(ysup, yinf) {
   return(cdf.sup - cdf.inf)
 }
 
-#Establishment rate
+#Establishment rate including pop*year variation
 Estbli <- function(Pop=populations, year=annees){
   fake_data <- expand.grid(
   year = year,
