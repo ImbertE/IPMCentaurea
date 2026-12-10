@@ -180,7 +180,11 @@ Selected model Growthglm1
 growthdata <- centauree_data[!is.na(centauree_data$Size1Mars), ]
 growthdata <- growthdata[growthdata$Size1Mars != 0, ]
 Growthpredict <- predict(Growthglm1, newdata = growthdata)
-Growthpredict <- exp(log(Growthpredict)/0.4343354) #back transformation 
+Growthpredict <- exp(log(Growthpredict)/0.4316387) #back transformation 
+
+summary(Growthglm1)
+SplinesAsPolySpaMM(Growthglm1, "bs(Age, degree = 2, knots = 6.5)")
+summary(Growthglm1$resid_fit)
 
 
 growthdata %>%
